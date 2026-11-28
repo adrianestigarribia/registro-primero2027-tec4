@@ -128,7 +128,7 @@ Todo lo que se puede cambiar está en **un solo lugar**: `public/api/_config.php
 | Clave | Valor inicial | Qué es |
 |---|---|---|
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | XAMPP | Conexión a MariaDB |
-| `ADMIN_CLAVE` | `cambiar-esta-clave` | Contraseña **inicial** del panel (6 a 72 caracteres). Cuando se cambia desde el panel, esta deja de valer |
+| `ADMIN_CLAVE` | `cambiar-esta-clave` | Contraseña del panel (6 a 72 caracteres). **Cada vez que cambia, pasa a ser la contraseña** (aunque antes la hayan cambiado desde el panel) |
 | `CUPO` | `45` | Vacantes de 1° año. 1° período: `45`. Para abrir el 2° período (30 más): `75` |
 | `CP_BERAZATEGUI` | `1884,1885,1886,1890,1893,1894` | Códigos postales del partido. **Confirmalos con Correo Argentino antes de abrir la inscripción** |
 | `CICLO_LECTIVO` | `2027` | Año en que empiezan 1° año |
@@ -320,7 +320,10 @@ El archivo tiene datos de menores: guardalo en una carpeta con acceso restringid
 
 ### Contraseña
 
-- La primera vez se entra con `ADMIN_CLAVE` (`cambiar-esta-clave`) y el panel muestra un aviso naranja hasta que la cambies con el botón de **llave**.
+- Se entra con la de `ADMIN_CLAVE`. Si es la de ejemplo (`cambiar-esta-clave`), el panel muestra un aviso naranja hasta que la cambies.
+- Se puede cambiar de dos formas:
+  - **Desde el panel**, con el botón de **llave**. Vale hasta que alguien cambie `ADMIN_CLAVE`.
+  - **Cambiando `ADMIN_CLAVE`** en la configuración (en Dokploy: Environment → Save → **Deploy**; sin Deploy el contenedor sigue con la variable vieja). Al entrar con la nueva, la app la toma como contraseña. Sirve también si alguien se la olvidó.
 - Al cambiarla, **los demás dispositivos se desconectan solos** y tienen que entrar con la nueva.
 - Después de **5 contraseñas incorrectas** desde la misma conexión, esa conexión queda bloqueada **5 minutos**. Ojo: si todos usan el mismo Wi-Fi, el bloqueo es para todos.
 - La sesión dura como mucho 12 horas y se cierra al cerrar el navegador o con **Salir**.
@@ -391,11 +394,7 @@ ALTER TABLE inscripciones AUTO_INCREMENT = 1;
 
 ### Olvidé la contraseña del panel
 
-```sql
-DELETE FROM ajustes WHERE clave = 'admin_clave';
-```
-
-Vuelve a valer `ADMIN_CLAVE` de la configuración. Entrá y cambiala enseguida.
+No hace falta tocar la base: poné una contraseña **nueva** en `ADMIN_CLAVE` (en Dokploy: Environment → Save → **Deploy**) y entrá con esa. Ver [Contraseña](#contraseña).
 
 ### Desbloquear una conexión después de 5 contraseñas incorrectas
 

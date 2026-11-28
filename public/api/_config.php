@@ -17,8 +17,9 @@ $cfg = [
     'DB_PASSWORD' => 'test1234',          // la de XAMPP del README; en el servidor va otra
     'DB_NAME' => 'inscripcion_tec4',
 
-    // Contraseña inicial del panel (6 a 72 caracteres). Después se cambia desde el panel,
-    // y desde ese momento esta ya no sirve (vale la guardada cifrada en la base).
+    // Contraseña del panel (6 a 72 caracteres). Cada vez que este valor cambia (acá o en la
+    // variable de entorno de Dokploy), pasa a ser la contraseña al entrar. Si después se
+    // cambia desde el panel, vale la del panel hasta que este valor vuelva a cambiar.
     'ADMIN_CLAVE' => 'cambiar-esta-clave',
 
     // Vacantes de 1° año. Las primeras CUPO inscripciones de Berazategui son "Inscripción Recibida";

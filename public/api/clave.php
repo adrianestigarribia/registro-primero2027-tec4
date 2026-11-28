@@ -20,8 +20,8 @@ if (!esClaveValida($nueva)) {
 if ($nueva === $actual) {
     responder(400, ['error' => 'La contraseña nueva tiene que ser distinta de la actual.', 'errores' => ['nueva' => 'Tiene que ser distinta de la actual.']]);
 }
-if (hash_equals(ADMIN_CLAVE, $nueva)) {
-    responder(400, ['error' => 'No uses la contraseña inicial de la configuración.', 'errores' => ['nueva' => 'Elegí otra.']]);
+if (hash_equals(CLAVE_DE_EJEMPLO, $nueva)) {
+    responder(400, ['error' => 'No uses la contraseña de ejemplo: es pública.', 'errores' => ['nueva' => 'Elegí otra.']]);
 }
 
 try {

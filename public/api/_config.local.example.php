@@ -10,7 +10,7 @@ return [
     'DB_USER' => 'inscripcion_user',
     'DB_PASSWORD' => 'una-contraseña-larga-y-segura',
     'DB_NAME' => 'inscripcion_tec4',
-    'ADMIN_CLAVE' => 'otra-contraseña-larga',   // inicial; cambiala desde el panel el primer día
+    'ADMIN_CLAVE' => 'otra-contraseña-larga',   // contraseña del panel; si la cambiás acá, pasa a ser la nueva
     // 'CUPO' => 45,
     // 'CP_BERAZATEGUI' => '1884,1885,1886,1890,1893,1894',
     // 'CICLO_LECTIVO' => 2027,
