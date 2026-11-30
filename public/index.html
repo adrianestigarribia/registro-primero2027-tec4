@@ -8,7 +8,7 @@
   <title>Inscripción a 1° año · E.E.S.T. N°4 Berazategui</title>
   <meta name="description" content="Solicitud de vacante para 1° año en la E.E.S.T. N°4 de Berazategui.">
   <!-- Todo es local: la CSP solo permite archivos de este mismo servidor ('self') -->
-  <link rel="stylesheet" href="assets/styles.css?v=20261126">
+  <link rel="stylesheet" href="assets/styles.css?v=20261130">
 </head>
 <body>
 
@@ -30,7 +30,7 @@
       <form id="form" class="card" novalidate>
         <div class="info">
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"/></svg>
-          <p>Las vacantes se asignan <strong>por orden de llegada</strong> entre los alumnos que viven en el partido de Berazategui. Enviá <strong>una sola solicitud por alumno</strong>: si la mandás de nuevo, vas a ver la misma constancia.</p>
+          <p>Las vacantes se asignan <strong>por orden de llegada</strong> entre los alumnos que viven en el partido de Berazategui. Después, la lista de espera se ordena por los <strong>últimos 3 números del DNI</strong>. Enviá <strong>una sola solicitud por alumno</strong>: si la mandás de nuevo, vas a ver la misma constancia.</p>
         </div>
 
         <p class="form-error" id="form-error" role="alert" tabindex="-1" hidden></p>
@@ -66,10 +66,11 @@
               <label class="sr-only" for="nacMes">Mes</label>
               <select class="select" id="nacMes" name="nacMes" required>
                 <option value="">Mes</option>
-                <option value="01">Enero</option><option value="02">Febrero</option><option value="03">Marzo</option>
-                <option value="04">Abril</option><option value="05">Mayo</option><option value="06">Junio</option>
-                <option value="07">Julio</option><option value="08">Agosto</option><option value="09">Septiembre</option>
-                <option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option>
+                <!-- Abreviados: "Septiembre" no entra en un celular de 360 px y se veía cortado -->
+                <option value="01">Ene</option><option value="02">Feb</option><option value="03">Mar</option>
+                <option value="04">Abr</option><option value="05">May</option><option value="06">Jun</option>
+                <option value="07">Jul</option><option value="08">Ago</option><option value="09">Sep</option>
+                <option value="10">Oct</option><option value="11">Nov</option><option value="12">Dic</option>
               </select>
               <label class="sr-only" for="nacAnio">Año</label>
               <!-- form.js reemplaza estos años con el rango de _config.php (vía /api/ping) -->

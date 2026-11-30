@@ -170,8 +170,10 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .row-2.row-2-keep { grid-template-columns: 1fr 1fr; }
 
 /* Fecha: día y año angostos, mes ancho */
-.fecha { display: grid; grid-template-columns: 1fr 1.6fr 1.2fr; gap: 8px; }
-.fecha .select { padding-left: 12px; }
+.fecha { display: grid; grid-template-columns: 1fr 1.1fr 1.25fr; gap: 8px; }
+/* Menos espacio a los costados y la flecha más pegada al borde: en celulares de 320-360 px
+   "Día" y "Año" se veían cortados */
+.fecha .select { padding-left: 10px; padding-right: 26px; background-position: right 4px center; }
 
 /* ---------- Aviso de privacidad ---------- */
 .privacidad {
