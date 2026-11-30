@@ -33,11 +33,12 @@ $cfg = [
     // Códigos postales del partido de Berazategui (4 cifras, separados por coma).
     // 1884 Berazategui · 1885 Guillermo E. Hudson · 1886 Ranelagh
     // 1890 Juan María Gutiérrez · 1893 Centro Agrícola El Pato · 1894 Pereyra
-    // CONFIRMAR CON CORREO ARGENTINO antes de abrir la inscripción (en especial los CP de
-    // Plátanos y Sourigues, que las fuentes consultadas no dan igual).
+    // 1837 Sourigues
+    // CONFIRMAR CON CORREO ARGENTINO antes de abrir la inscripción (en especial el CP de
+    // Plátanos, que las fuentes consultadas no dan igual).
     // Un CP que no está en la lista queda "Fuera de zona": no ocupa una vacante directa, pero
     // entra en la lista de espera (ordenada por los últimos 3 números del DNI).
-    'CP_BERAZATEGUI' => '1884,1885,1886,1890,1893,1894',
+    'CP_BERAZATEGUI' => '1837,1884,1885,1886,1890,1893,1894',
 
     // Año en que el alumno empieza 1° año, y edad que puede tener al 30 de junio de ese año.
     // Con 2027, 11 y 15: nacidos entre el 01/07/2011 y el 30/06/2016.

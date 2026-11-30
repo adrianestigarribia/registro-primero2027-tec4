@@ -12,6 +12,6 @@ return [
     'DB_NAME' => 'inscripcion_tec4',
     'ADMIN_CLAVE' => 'otra-contraseña-larga',   // contraseña del panel; si la cambiás acá, pasa a ser la nueva
     // 'CUPO' => 45,
-    // 'CP_BERAZATEGUI' => '1884,1885,1886,1890,1893,1894',
+    // 'CP_BERAZATEGUI' => '1837,1884,1885,1886,1890,1893,1894',
     // 'CICLO_LECTIVO' => 2027,
 ];

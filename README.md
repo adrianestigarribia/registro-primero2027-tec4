@@ -130,7 +130,7 @@ Todo lo que se puede cambiar está en **un solo lugar**: `public/api/_config.php
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | XAMPP | Conexión a MariaDB |
 | `ADMIN_CLAVE` | `cambiar-esta-clave` | Contraseña del panel (6 a 72 caracteres). **Cada vez que cambia, pasa a ser la contraseña** (aunque antes la hayan cambiado desde el panel) |
 | `CUPO` | `45` | Vacantes de 1° año. 1° período: `45`. Para abrir el 2° período (30 más): `75` |
-| `CP_BERAZATEGUI` | `1884,1885,1886,1890,1893,1894` | Códigos postales del partido. **Confirmalos con Correo Argentino antes de abrir la inscripción** |
+| `CP_BERAZATEGUI` | `1837,1884,1885,1886,1890,1893,1894` | Códigos postales del partido. **Confirmalos con Correo Argentino antes de abrir la inscripción** |
 | `CICLO_LECTIVO` | `2027` | Año en que empiezan 1° año |
 | `EDAD_MIN`, `EDAD_MAX` | `11`, `15` | Edad permitida al 30/06 del ciclo lectivo. Con 2027: nacidos entre el 01/07/2011 y el 30/06/2016 |
 | `LIMITE_IP` | `on` | Límite de envíos por IP (20 por minuto, 200 por hora). **`off` solo para la prueba de concurrencia** |
