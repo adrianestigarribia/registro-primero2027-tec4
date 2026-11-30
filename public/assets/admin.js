@@ -35,7 +35,7 @@
   }
 
   const ETIQUETA = { ingresante: 'Ingresante', espera: 'Lista de Espera', fuera_zona: 'Fuera de zona' };
-  const ORDEN_ESTADO = { ingresante: 0, espera: 1, fuera_zona: 2 };
+  const ORDEN_ESTADO = { ingresante: 0, espera: 1, fuera_zona: 1 };   // espera y fuera de zona: una sola fila
 
   // Texto sin tildes y en minúsculas, para buscar "perez" y encontrar "Pérez"
   const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -221,29 +221,42 @@
     relleno.style.width = `${Math.min(100, (c.ocupadas / Math.max(1, c.cupo)) * 100)}%`; // CSSOM: permitido por la CSP
     relleno.classList.toggle('lleno', c.libres === 0);
     $('#n-ing').textContent = c.ocupadas;
-    $('#n-esp').textContent = c.espera;
+    $('#n-esp').textContent = c.espera + c.fueraZona;   // la lista de espera incluye a los de fuera de zona
     $('#n-fz').textContent = c.fueraZona;
+    state.cupoCompleto = !!c.cupoCompleto;
     $('#n-total').textContent = c.ocupadas + c.espera + c.fueraZona;
   }
+
+  // Lista de espera = 'espera' (Berazategui) + 'fuera_zona', juntas, ordenadas por los últimos
+  // 3 números del DNI (000 a 999); si empatan, primero el que llegó antes. Igual que _cupos.php.
+  const enEspera = (f) => f.estado === 'espera' || f.estado === 'fuera_zona';
+  const terminacion = (f) => f.dni.slice(-3);
+  const porOrdenEspera = (a, b) => terminacion(a).localeCompare(terminacion(b)) || a.orden - b.orden;
 
   // Posición de cada uno en la lista de espera (1 = el próximo en entrar)
   function posicionesEspera() {
     const pos = new Map();
     [...state.items.values()]
-      .filter((f) => f.estado === 'espera')
-      .sort((a, b) => a.orden - b.orden)
+      .filter(enEspera)
+      .sort(porOrdenEspera)
       .forEach((f, i) => pos.set(f.id, i + 1));
     return pos;
   }
+
+  // Filtro de los contadores: "Lista de espera" muestra también a los Fuera de zona
+  const pasaFiltro = (f) => state.filtro === 'todos' || f.estado === state.filtro
+    || (state.filtro === 'espera' && f.estado === 'fuera_zona');
 
   function render() {
     renderContadores();
     const pos = posicionesEspera();
     const q = state.busqueda.trim();
     const lista = [...state.items.values()]
-      .filter((f) => state.filtro === 'todos' || f.estado === state.filtro)
+      .filter(pasaFiltro)
       .filter((f) => coincide(f, q))
-      .sort((a, b) => ORDEN_ESTADO[a.estado] - ORDEN_ESTADO[b.estado] || a.orden - b.orden);
+      // Primero los ingresantes por orden de llegada; después la lista de espera por DNI
+      .sort((a, b) => ORDEN_ESTADO[a.estado] - ORDEN_ESTADO[b.estado]
+        || (enEspera(a) ? porOrdenEspera(a, b) : a.orden - b.orden));
 
     $('#filas').replaceChildren(...lista.map((f) => fila(f, pos.get(f.id))));
     state.nuevos.clear();
@@ -254,8 +267,7 @@
     if (!lista.length) {
       vacio.textContent = q ? `No hay inscripciones que coincidan con "${q}".` : 'Todavía no hay inscripciones en esta lista.';
     }
-    const total = state.filtro === 'todos' ? state.items.size
-      : [...state.items.values()].filter((f) => f.estado === state.filtro).length;
+    const total = [...state.items.values()].filter(pasaFiltro).length;
     $('#resumen').textContent = q ? `${lista.length} de ${total} coinciden con la búsqueda.` : `${lista.length} ${lista.length === 1 ? 'inscripción' : 'inscripciones'}.`;
   }
 
@@ -267,7 +279,7 @@
   function fila(f, posEspera) {
     const domicilio = `${f.calle} ${f.numero}${f.pisoDepto ? `, ${f.pisoDepto}` : ''}`;
     const tags = [el('span', { class: `tag tag-${f.estado}` }, ETIQUETA[f.estado])];
-    if (posEspera) tags.push(el('span', { class: 'tag tag-info' }, `${posEspera}° en espera`));
+    if (posEspera) tags.push(el('span', { class: 'tag tag-info', title: 'Lugar en la lista de espera (por los últimos 3 números del DNI)' }, `${posEspera}° en espera · DNI …${terminacion(f)}`));
     if (f.promovidaMs) tags.push(el('span', { class: 'tag tag-info', title: `Pasó de la lista de espera el ${fechaHora(f.promovidaMs)}` }, 'Promovida'));
     if (f.alerta) tags.push(el('span', { class: 'tag tag-alerta', title: 'Marca del antiabuso: conviene revisar los datos' }, `⚠ ${f.alerta}`));
 
@@ -300,15 +312,17 @@
     const efecto = $('#anular-efecto');
     efecto.className = '';
     if (f.estado === 'ingresante') {
-      const primero = [...state.items.values()].filter((x) => x.estado === 'espera').sort((a, b) => a.orden - b.orden)[0];
-      if (primero) {
+      const primero = [...state.items.values()].filter(enEspera).sort(porOrdenEspera)[0];
+      if (!state.cupoCompleto) {
+        efecto.textContent = 'Se libera una vacante. Como el cupo todavía no se completó, la ocupará la próxima inscripción de Berazategui.';
+      } else if (primero) {
         efecto.className = 'efecto';
-        efecto.textContent = `Se libera una vacante y pasa a Ingresante el primero de la lista de espera: ${primero.alumnoApellido}, ${primero.alumnoNombre} (#${primero.orden}).`;
+        efecto.textContent = `Se libera una vacante y pasa a Ingresante el primero de la lista de espera: ${primero.alumnoApellido}, ${primero.alumnoNombre} (DNI terminado en ${terminacion(primero)}).`;
       } else {
         efecto.textContent = 'Se libera una vacante. No hay nadie en lista de espera: la ocupará la próxima inscripción de Berazategui.';
       }
     } else {
-      efecto.textContent = f.estado === 'espera' ? 'Sale de la lista de espera. No cambia ninguna vacante.' : 'No cambia ninguna vacante.';
+      efecto.textContent = 'Sale de la lista de espera. No cambia ninguna vacante.';
     }
     $('#dlg-anular').showModal();
   }

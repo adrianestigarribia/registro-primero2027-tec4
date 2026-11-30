@@ -5,7 +5,8 @@
 // - Separador punto y coma (;): es el que espera Excel configurado en español (Argentina).
 // - Protección contra inyección de fórmulas: si una celda empieza con = + - @ (o tab / retorno),
 //   se le antepone un apóstrofo, así Excel la muestra como texto y nunca la ejecuta.
-// - Orden: Ingresantes, Lista de Espera, Fuera de zona (cada grupo por orden de llegada)
+// - Orden: primero los Ingresantes (por orden de llegada); después la lista de espera
+//   (Berazategui y Fuera de zona juntos) por los últimos 3 números del DNI, con su lugar;
 //   y al final las anuladas, marcadas como tales.
 require_once __DIR__ . '/_auth.php';
 require_once __DIR__ . '/_cupos.php';
@@ -39,7 +40,8 @@ try {
                 DATE_FORMAT(anulada_at, '%d/%m/%Y %H:%i') AS fecha_anul,
                 alerta
            FROM inscripciones
-          ORDER BY anulada, FIELD(estado, 'ingresante', 'espera', 'fuera_zona'), orden"
+          ORDER BY anulada, estado <> 'ingresante',
+                   IF(estado = 'ingresante', '', RIGHT(dni, 3)), orden"
     )->fetchAll();
 } catch (Throwable $e) {
     error_log('exportar: ' . $e->getMessage());
@@ -55,20 +57,23 @@ header('X-Content-Type-Options: nosniff');
 $out = fopen('php://output', 'w');
 fwrite($out, "\xEF\xBB\xBF"); // BOM
 $columnas = [
-    'N° solicitud', 'Orden de llegada', 'Estado', 'Apellido/s alumno', 'Nombre/s alumno', 'DNI',
-    'Fecha de nacimiento', 'Escuela primaria', 'Calle', 'Número', 'Piso/Depto', 'CP', 'Email', 'Teléfono',
+    'N° solicitud', 'Orden de llegada', 'Estado', 'Lugar en espera', 'Apellido/s alumno', 'Nombre/s alumno', 'DNI',
+    'Últimos 3 del DNI', 'Fecha de nacimiento', 'Escuela primaria', 'Calle', 'Número', 'Piso/Depto', 'CP', 'Email', 'Teléfono',
     'Apellido responsable', 'Nombre responsable', 'Fecha de inscripción', 'Promovida desde espera',
     'Anulada', 'Alerta',
 ];
 fputcsv($out, $columnas, ';', '"', '', "\r\n");
 
-$etiqueta = ['ingresante' => 'Ingresante', 'espera' => 'Lista de Espera', 'fuera_zona' => 'Fuera de zona'];
+$etiqueta = ['ingresante' => 'Ingresante', 'espera' => 'Lista de Espera', 'fuera_zona' => 'Lista de Espera (Fuera de zona)'];
+$lugar = 0;   // lugar en la lista de espera (las filas ya vienen en el orden del DNI)
 foreach ($rows as $r) {
     $anulada = (int) $r['anulada'] === 1;
+    $enEspera = !$anulada && $r['estado'] !== 'ingresante';
     $fila = [
         $r['id'], $r['orden'],
         $anulada ? 'Anulada (era ' . $etiqueta[$r['estado']] . ')' : $etiqueta[$r['estado']],
-        $r['alumno_apellido'], $r['alumno_nombre'], $r['dni'], $r['nacimiento'],
+        $enEspera ? ++$lugar : '',
+        $r['alumno_apellido'], $r['alumno_nombre'], $r['dni'], '…' . substr($r['dni'], -3), $r['nacimiento'],   // "…007": con el "…" Excel no le saca los ceros
         $r['escuela_primaria'], $r['calle'], $r['numero'], $r['piso_depto'] ?? '', $r['cp'], $r['email'], telefonoLegible($r['telefono']),
         $r['responsable_apellido'], $r['responsable_nombre'], $r['fecha_insc'], $r['fecha_prom'] ?? '',
         $anulada ? $r['fecha_anul'] : '', $r['alerta'] ?? '',

@@ -26,7 +26,7 @@ $cfg = [
     // de ahí en adelante, "Lista de Espera".
     // Dos períodos: el 1° con 45 vacantes; para abrir el 2° (30 más) se cambia a 75.
     // Al subirlo, los primeros 30 de la lista de espera pasan solos a "Inscripción Recibida"
-    // (por orden de llegada) y las que sobren las toman las inscripciones nuevas.
+    // (por los últimos 3 números del DNI) y las que sobren las toman las inscripciones nuevas.
     // En Dokploy se cambia la variable de entorno CUPO (tiene prioridad sobre este archivo).
     'CUPO' => 45,
 
@@ -35,7 +35,8 @@ $cfg = [
     // 1890 Juan María Gutiérrez · 1893 Centro Agrícola El Pato · 1894 Pereyra
     // CONFIRMAR CON CORREO ARGENTINO antes de abrir la inscripción (en especial los CP de
     // Plátanos y Sourigues, que las fuentes consultadas no dan igual).
-    // Un CP que no está en la lista queda "Fuera de zona" (se guarda, pero no ocupa vacante).
+    // Un CP que no está en la lista queda "Fuera de zona": no ocupa una vacante directa, pero
+    // entra en la lista de espera (ordenada por los últimos 3 números del DNI).
     'CP_BERAZATEGUI' => '1884,1885,1886,1890,1893,1894',
 
     // Año en que el alumno empieza 1° año, y edad que puede tener al 30 de junio de ese año.

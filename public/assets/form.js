@@ -286,13 +286,13 @@
     },
     espera: {
       titulo: 'Lista de Espera',
-      explica: 'Las vacantes ya están ocupadas. La solicitud quedó en lista de espera: si se libera una vacante, se asigna por orden de llegada.',
+      explica: 'Las vacantes ya están ocupadas. La solicitud quedó en lista de espera: si se liberan vacantes, se asignan según los últimos 3 números del DNI del alumno.',
       color: '#9a4a00',
       icono: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5v5.4l4.2 2.5-.8 1.3L11 13V7z',
     },
     fuera_zona: {
-      titulo: 'Fuera de zona',
-      explica: 'El código postal no corresponde al partido de Berazategui. La solicitud quedó registrada aparte y no ocupa una vacante. Si el código postal está mal, comunicate con la escuela.',
+      titulo: 'Lista de Espera',
+      explica: 'El código postal no corresponde al partido de Berazategui, así que la solicitud no ocupa una de las vacantes directas: quedó en lista de espera. Si se liberan vacantes, se asignan según los últimos 3 números del DNI del alumno. Si el código postal está mal, comunicate con la escuela.',
       color: '#475467',
       icono: 'M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z',
     },

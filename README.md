@@ -15,7 +15,7 @@ Cada año la escuela recibe más solicitudes que vacantes para 1° año. Con ins
 - **La familia completa un formulario corto desde el celular** y recibe una constancia con su **número de solicitud** y su **estado**:
   - **Inscripción Recibida** (verde): está dentro de las 45 vacantes.
   - **Lista de Espera** (naranja): llegó después de la vacante 45.
-  - **Fuera de zona** (gris): el código postal no es de Berazategui. Se guarda aparte y no ocupa vacante.
+  - **Lista de Espera (Fuera de zona)** (gris en el panel): el código postal no es de Berazategui. No puede ocupar las vacantes directas, pero entra en la lista de espera con todos los demás.
 - **La escuela ve todo en tiempo real** desde el panel: vacantes ocupadas, lista de espera y fuera de zona; busca por apellido o DNI; anula una solicitud, y la vacante pasa sola al primero de la lista de espera; y descarga todo en CSV para Excel.
 
 ### Por qué está pensada así
@@ -37,12 +37,12 @@ Cada año la escuela recibe más solicitudes que vacantes para 1° año. Con ins
 | Situación | Qué pasa |
 |---|---|
 | CP de Berazategui y hay vacantes | **Inscripción Recibida** (en el panel: *Ingresante*) |
-| CP de Berazategui y las 45 vacantes ocupadas | **Lista de Espera**, por orden de llegada |
-| CP de otro partido | **Fuera de zona**: se guarda, no ocupa vacante ni entra en la lista de espera |
+| CP de Berazategui y las 45 vacantes ocupadas | **Lista de Espera**, ordenada por los **últimos 3 números del DNI** (000 a 999) para el sorteo |
+| CP de otro partido | **Fuera de zona**: nunca ocupa una vacante directa; entra en la **misma lista de espera**, con el mismo orden por DNI |
 | El mismo DNI otra vez, con la misma fecha de nacimiento | Ve **su constancia original**. No se crea otra ni se ocupa otra vacante |
 | El mismo DNI con **otra** fecha de nacimiento | Error: "comunicate con la escuela". No se muestran datos del otro alumno |
-| La escuela anula una inscripción de *Ingresante* | La vacante pasa al **primero de la lista de espera** (en la misma transacción) |
-| Un DNI anulado se vuelve a inscribir | Se reutiliza su fila y entra **al final** de la fila |
+| La escuela anula una inscripción de *Ingresante* | Si el cupo ya se había llenado, la vacante pasa al **primero de la lista de espera** (orden del DNI), en la misma transacción. Si todavía no se había llenado, la ocupa la próxima inscripción de Berazategui |
+| Un DNI anulado se vuelve a inscribir | Se reutiliza su fila con un orden de llegada nuevo (si va a la espera, su lugar depende del DNI) |
 
 La constancia original pide DNI **y** fecha de nacimiento a propósito: así nadie puede ver los datos de un menor sabiendo solo su DNI.
 
@@ -141,7 +141,7 @@ También se pueden pasar como variables de entorno del servidor (`CUPO=45`, etc.
 
 1. **1° período:** `CUPO=45`. Las primeras 45 inscripciones de Berazategui son "Inscripción Recibida"; las demás quedan en Lista de Espera.
 2. **2° período:** cambiá `CUPO` a `75` (en Dokploy: Environment → `CUPO=75` → Save → Deploy).
-   - Los **primeros 30 de la lista de espera** pasan solos a "Inscripción Recibida", por orden de llegada (en cuanto alguien abre el panel o llega una inscripción nueva). Aparecen con la etiqueta **Promovida**.
+   - Los **primeros 30 de la lista de espera** pasan solos a "Inscripción Recibida", por los últimos 3 números del DNI (en cuanto alguien abre el panel o llega una inscripción nueva). Aparecen con la etiqueta **Promovida**.
    - Si en la espera había menos de 30, las vacantes que sobran las toman las inscripciones nuevas.
    - Nunca se baja el cupo con gente adentro: si se pone un número menor, nadie pierde la vacante, solo dejan de entrar nuevos.
 
@@ -305,7 +305,7 @@ Por **apellido o nombre** del alumno (sin importar tildes ni mayúsculas: "perez
 Tocá **Anular**. Antes de confirmar, el panel avisa qué va a pasar: si era *Ingresante* y hay lista de espera, dice **quién pasa a ocupar la vacante**. Al confirmar:
 
 - la inscripción queda **anulada** (no se borra: aparece al final del CSV como "Anulada");
-- la vacante pasa al primero de la lista de espera, **en la misma transacción** (no puede quedar a medias);
+- la vacante pasa al primero de la lista de espera (orden del DNI; solo si el cupo ya se había llenado), **en la misma transacción** (no puede quedar a medias);
 - todos los dispositivos con el panel abierto ven el cambio en segundos.
 
 ### Descargar CSV
@@ -313,7 +313,7 @@ Tocá **Anular**. Antes de confirmar, el panel avisa qué va a pasar: si era *In
 El botón de **descarga** (arriba a la derecha) baja `inscripciones-1er-anio-AAAA-MM-DD-HHMM.csv`:
 
 - se abre directo en **Excel** (UTF-8 con BOM, separador `;`), con tildes y ñ;
-- orden: Ingresantes, Lista de Espera, Fuera de zona (cada grupo por orden de llegada) y al final las anuladas;
+- orden: primero los Ingresantes (por orden de llegada), después la lista de espera por los últimos 3 números del DNI, con las columnas **Lugar en espera** y **Últimos 3 del DNI**; al final las anuladas;
 - protegido contra **inyección de fórmulas**: si una celda empezara con `=`, `+`, `-` o `@`, se le antepone un apóstrofo y Excel la muestra como texto.
 
 El archivo tiene datos de menores: guardalo en una carpeta con acceso restringido y borralo cuando ya no haga falta.
@@ -386,6 +386,7 @@ SELECT orden, id, alumno_apellido, alumno_nombre, dni
 DELETE FROM inscripciones;
 UPDATE control_cupos SET ultimo_orden = 0 WHERE id = 1;
 DELETE FROM limite_registro;
+DELETE FROM ajustes WHERE clave = 'cupo_completo';
 DELETE FROM intentos_login;
 ALTER TABLE inscripciones AUTO_INCREMENT = 1;
 ```
@@ -515,7 +516,7 @@ COMMIT                                                              ← suelta e
 
 ### Por qué `orden` y no el `id`
 
-El `id` (número de solicitud) es `AUTO_INCREMENT`: puede tener huecos si una transacción se deshace, y no cambia cuando un DNI anulado se vuelve a inscribir. El `orden` se asigna **dentro del candado**, así que es el orden de llegada real; la lista de espera se promueve por ese número.
+El `id` (número de solicitud) es `AUTO_INCREMENT`: puede tener huecos si una transacción se deshace, y no cambia cuando un DNI anulado se vuelve a inscribir. El `orden` se asigna **dentro del candado**, así que es el orden de llegada real; las primeras vacantes se dan por ese número; la lista de espera se ordena por los últimos 3 números del DNI (y por `orden` si empatan).
 
 ### Actualización en tiempo real (polling)
 

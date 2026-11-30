@@ -15,7 +15,7 @@ require_once __DIR__ . '/_db.php';
 const ESTADO_TEXTO = [
     'ingresante' => 'Inscripción Recibida',
     'espera' => 'Lista de Espera',
-    'fuera_zona' => 'Fuera de zona',
+    'fuera_zona' => 'Lista de Espera',   // fuera de zona: para la familia es lista de espera
 ];
 
 // Toma el candado y devuelve el último número de orden usado.
@@ -39,16 +39,38 @@ function contarIngresantes()
     )->fetchColumn();
 }
 
-// Si hay vacantes libres, las ocupa con los primeros de la lista de espera (por orden de llegada).
-// Pasa después de una anulación, o si se aumentó CUPO en la configuración.
+// LISTA DE ESPERA = estado 'espera' (Berazategui que llegó con el cupo lleno) + 'fuera_zona'
+// (CP de otro partido). Las dos van juntas en una sola fila, ordenada por los ÚLTIMOS 3
+// NÚMEROS DEL DNI (000 a 999), para el sorteo. Si dos terminan igual, primero el que llegó antes.
+// La etiqueta 'fuera_zona' se conserva para que la escuela sepa quién no es de Berazategui.
+const ESTADOS_ESPERA = "('espera', 'fuera_zona')";
+const ORDEN_ESPERA = 'RIGHT(dni, 3), orden';
+
+// ¿Ya se completó el cupo alguna vez? Hasta entonces, las vacantes son solo para las
+// inscripciones de Berazategui por orden de llegada, y la lista de espera no avanza (aunque
+// se anule a alguien, esa vacante la toma la próxima inscripción de Berazategui).
+// Desde que se llenó, toda vacante que se libere (anulación o subir CUPO) es de la lista de
+// espera, en el orden del DNI. Se guarda en `ajustes` para que no dependa de anulaciones
+// posteriores. Con el candado tomado.
+function cupoCompletado()
+{
+    if (q("SELECT 1 FROM ajustes WHERE clave = 'cupo_completo'")->fetchColumn()) return true;
+    if (contarIngresantes() < CUPO) return false;
+    q("INSERT IGNORE INTO ajustes (clave, valor) VALUES ('cupo_completo', ?)", [(string) CUPO]);
+    return true;
+}
+
+// Si el cupo ya se completó y hay vacantes libres, las ocupa con los primeros de la lista de
+// espera (orden del DNI). Pasa después de una anulación, o si se aumentó CUPO.
 // Devuelve las inscripciones promovidas. Con el candado tomado.
 function completarVacantes()
 {
+    if (!cupoCompletado()) return [];
     $faltan = CUPO - contarIngresantes();
     if ($faltan <= 0) return [];
     $ids = q(
-        "SELECT id FROM inscripciones WHERE anulada = 0 AND estado = 'espera'
-          ORDER BY orden LIMIT " . (int) $faltan . ' FOR UPDATE'
+        'SELECT id FROM inscripciones WHERE anulada = 0 AND estado IN ' . ESTADOS_ESPERA . '
+          ORDER BY ' . ORDEN_ESPERA . ' LIMIT ' . (int) $faltan . ' FOR UPDATE'
     )->fetchAll(PDO::FETCH_COLUMN);
     foreach ($ids as $id) {
         q("UPDATE inscripciones SET estado = 'ingresante', promovida_at = NOW(3) WHERE id = ?", [$id]);
@@ -57,10 +79,12 @@ function completarVacantes()
 }
 
 // Estado que le toca a una inscripción nueva. Con el candado tomado.
+// - CP de otro partido: 'fuera_zona' (entra en la lista de espera, nunca directo a una vacante).
+// - Berazategui: 'ingresante' si queda vacante; si no, 'espera'.
 function estadoPara($cp)
 {
     if (!cpEsDeBerazategui($cp)) return 'fuera_zona';
-    // Primero se respeta a los que ya esperan: si quedó una vacante libre, es de ellos
+    // Si quedó una vacante libre después de completarse el cupo, es de la lista de espera
     completarVacantes();
     return contarIngresantes() < CUPO ? 'ingresante' : 'espera';
 }
@@ -122,12 +146,14 @@ function inscribir($d, $alerta)
         }
 
         q('UPDATE control_cupos SET ultimo_orden = ? WHERE id = 1', [$orden]);
+        cupoCompletado();   // si esta ocupó la última vacante, queda registrado que el cupo se llenó
         return ['resultado' => 'nueva', 'fila' => leerInscripcion($id)];
     });
 }
 
-// Anula una inscripción (borrado lógico) y, si liberó una vacante, promueve al primero
-// de la lista de espera. Todo en una transacción con el candado.
+// Anula una inscripción (borrado lógico) y, si liberó una vacante y el cupo ya se había
+// completado, promueve al primero de la lista de espera (orden del DNI).
+// Todo en una transacción con el candado.
 // Devuelve ['anulada' => fila, 'promovidas' => [filas]].
 function anular($id)
 {
@@ -150,7 +176,7 @@ function anular($id)
 function promoverPendientes()
 {
     $c = contadores();
-    if ($c['libres'] === 0 || $c['espera'] === 0) return;
+    if ($c['libres'] === 0 || $c['espera'] + $c['fueraZona'] === 0 || !$c['cupoCompleto']) return;
     transaccion(function () {
         tomarCandado();
         completarVacantes();
@@ -173,8 +199,12 @@ function contadores()
         'ocupadas' => $ocupadas,
         'libres' => max(0, CUPO - $ocupadas),
         'espera' => (int) $c['espera'],
-        'fueraZona' => (int) $c['fuera_zona'],
+        'fueraZona' => (int) $c['fuera_zona'],   // también están en la lista de espera
         'anuladas' => (int) $c['anuladas'],
+        // false: las vacantes libres son para las próximas inscripciones de Berazategui;
+        // true: son de la lista de espera (orden del DNI)
+        'cupoCompleto' => $ocupadas >= CUPO
+            || (bool) q("SELECT 1 FROM ajustes WHERE clave = 'cupo_completo'")->fetchColumn(),
     ];
 }
 
